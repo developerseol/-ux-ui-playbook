@@ -42,6 +42,7 @@ class ProjectInstall(unittest.TestCase):
                     self.assertEqual(len(list(skills.glob("*/SKILL.md"))), 7)
                     core = skills / "ux-playbook"
                     self.assertTrue((core / "decisions.md").is_file())
+                    self.assertTrue((core / "field-tests.md").is_file())
                     self.assertEqual(len(list((core / "assets").glob("*.png"))), 4)
                 self.assertTrue((self.project / "docs/ux-playbook/guide.html").is_file())
                 self.project = original

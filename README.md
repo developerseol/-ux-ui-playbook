@@ -93,3 +93,9 @@ python3 install.py --target "/path/to/project" --tool both --check
 [Codex](https://developers.openai.com/codex/skills/) · [Claude Code](https://code.claude.com/docs/en/skills)
 
 설치기 회귀 검사는 툴킷 루트에서 `python3 -m unittest discover -s tests`로 실행합니다.
+
+## 7. 실제 사용자 관점에서 다시 검증하기
+
+[실전 검증 8개 주제](skills/ux-playbook/field-tests.md)에서 첫 사용, 인지 부담, 색상과 배치, 오류 복구, 대화형 AI, 참여 유도, 인터뷰, 성과 측정을 선택하세요. [요청문](PROMPTS.md)에는 반례 검토와 사용성 평가 준비 예시가 있습니다. 설치한 학습서의 ‘상황별 검증’에서는 같은 주제를 골라 요청문을 복사할 수 있습니다.
+
+사례 발굴에 [슈퍼플래닝의 공개 교육 피드](https://www.instagram.com/ux_superplanning/)를 참고했습니다. 공개 예시는 자체 작성했으며 계정의 전체 내용을 검증했다는 의미는 아닙니다. 특정 배색 비율과 커뮤니티 참여 비율을 제품 공통 규칙으로 사용하지 않습니다.
