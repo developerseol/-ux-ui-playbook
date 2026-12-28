@@ -1,34 +1,130 @@
-"""Copy only toolkit assets to an existing project. No network, no global state."""
+"""Install project-local UI guidance. No network or global configuration."""
 import argparse
+import hashlib
+import json
+import os
 from pathlib import Path
-import shutil, filecmp
-p=argparse.ArgumentParser()
-p.add_argument('--target',required=True,type=Path)
-p.add_argument('--tool',choices=['codex','claude','both','generic'],default='both')
-p.add_argument('--check',action='store_true')
-a=p.parse_args()
-root=a.target.resolve(strict=True)
-src=Path(__file__).resolve().parent
-if not root.is_dir() or root==src: p.error('Select a separate project directory')
-dirs={'both':['.agents/skills','.claude/skills'],'codex':['.agents/skills'],'claude':['.claude/skills'],'generic':['docs/ux-playbook/skills']}
-pairs=[(src/d,root/'docs/ux-playbook'/d) for d in ['guide.html','examples','data','PROMPTS.md']]
-pairs += [(f,root/d/f.name) for d in dirs[a.tool] for f in sorted((src/'skills').iterdir())]
-def same(x,y):
- if x.is_file(): return y.is_file() and filecmp.cmp(x,y,shallow=False)
- return y.is_dir() and sorted(i.name for i in x.iterdir())==sorted(i.name for i in y.iterdir()) and all(same(i,y/i.name) for i in x.iterdir())
-todo=[]
-for x,y in pairs:
- if not x.exists() or x.is_symlink() or any(i.is_symlink() for i in x.rglob('*')): p.error(str(x))
- if any(i.is_symlink() or (i.exists() and not i.is_dir()) for i in y.parents if i.is_relative_to(root)) or y.is_symlink() or any(i.is_symlink() for i in y.rglob('*')): p.error(str(y))
- if y.exists():
-  if not same(x,y): p.error('Conflict, nothing copied: '+str(y))
- else: todo.append((x,y))
-for x,y in todo:
- print('PLAN' if a.check else 'ADD',y)
- if not a.check:
-  y.parent.mkdir(parents=True,exist_ok=True)
-  if x.is_dir(): shutil.copytree(x,y)
-  else:
-   with y.open('xb') as dest: dest.write(x.read_bytes())
-  if not same(x,y): raise RuntimeError(y)
-print('Pending' if a.check else 'Added',len(todo))
+import tempfile
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--target", required=True, type=Path)
+parser.add_argument("--tool", choices=["codex", "claude", "both", "generic"], default="both")
+parser.add_argument("--check", action="store_true", help="Preview without writing")
+parser.add_argument("--instructions", action="store_true", help="Connect project instruction files")
+parser.add_argument("--update-known", action="store_true", help="Replace exact stock files from known releases")
+args = parser.parse_args()
+src = Path(__file__).resolve().parent
+root = args.target.resolve(strict=True)
+if not root.is_dir() or root == src:
+    parser.error("Select a separate project directory")
+if args.tool == "generic" and args.instructions:
+    parser.error("Generic mode uses docs/ux-playbook/skills directly. Omit --instructions.")
+dirs = {"codex": ".agents/skills", "claude": ".claude/skills", "generic": "docs/ux-playbook/skills"}
+selected = ["codex", "claude"] if args.tool == "both" else [args.tool]
+previous = json.loads((src / "previous.json").read_text(encoding="utf-8")) if args.update_known else {}
+changes = []
+
+
+def conflict(path):
+    parser.error("Conflict, nothing planned for overwrite: " + str(path))
+
+
+def inspect(path):
+    for parent in path.parents:
+        if parent == root:
+            break
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            conflict(parent)
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        conflict(path)
+    return path.read_bytes() if path.exists() else None
+
+
+def plan(source, target):
+    if source.is_symlink() or not source.exists():
+        conflict(source)
+    if source.is_dir():
+        if target.is_symlink() or (target.exists() and not target.is_dir()):
+            conflict(target)
+        for child in sorted(source.iterdir()):
+            plan(child, target / child.name)
+        return
+    before = inspect(target)
+    after = source.read_bytes()
+    if before == after:
+        return
+    if before is not None:
+        expected = previous.get(source.relative_to(src).as_posix(), [])
+        if hashlib.sha256(before).hexdigest() not in expected:
+            conflict(target)
+    changes.append((target, before, after))
+
+
+for name in ["guide.html", "examples", "data", "PROMPTS.md"]:
+    plan(src / name, root / "docs/ux-playbook" / name)
+for tool in selected:
+    plan(src / "skills", root / dirs[tool])
+
+start = "<!-- ux-playbook:begin -->"
+end = "<!-- ux-playbook:end -->"
+
+
+def connect(path, tool, prefix=""):
+    before = inspect(path)
+    try:
+        body = (before or b"").decode("utf-8")
+    except UnicodeDecodeError:
+        conflict(path)
+    if "\0" in body:
+        conflict(path)
+    block = (src / "instructions.md").read_text(encoding="utf-8").strip().replace("{skills}", dirs[tool])
+    normal = body.replace("\r\n", "\n")
+    if "ux-playbook:begin" in normal or "ux-playbook:end" in normal:
+        if normal.count(start) != 1 or normal.count(end) != 1 or "\n" + block + "\n" not in "\n" + normal + "\n":
+            conflict(path)
+        return
+    newline = "\r\n" if "\r\n" in body else "\n"
+    spacing = "" if not body else ("\n" if body.endswith("\n") else "\n\n")
+    tail = (spacing + prefix + block + "\n").replace("\n", newline).encode("utf-8")
+    changes.append((path, before, (before or b"") + tail))
+
+
+if args.instructions:
+    agents = root / "AGENTS.md"
+    if "codex" in selected:
+        override = root / "AGENTS.override.md"
+        active = override if (inspect(override) or b"").strip() else agents
+        connect(active, "codex")
+        print("Codex", active)
+    if "claude" in selected:
+        primary, alt = root / "CLAUDE.md", root / ".claude/CLAUDE.md"
+        path = alt if inspect(primary) is None and inspect(alt) is not None else primary
+        # Preserve the existing AGENTS fallback when introducing a new CLAUDE.md.
+        prefix = ""
+        if inspect(path) is None and (inspect(agents) or b"").strip():
+            prefix = "@AGENTS.md\n\n"
+        connect(path, "claude", prefix)
+        print("Claude", path)
+        if prefix:
+            print("Import existing AGENTS.md in new CLAUDE.md")
+
+for path, before, after in changes:
+    print("PLAN" if args.check else "WRITE", "ADD" if before is None else "UPDATE", path)
+    if args.check:
+        continue
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if inspect(path) != before:
+        raise RuntimeError("File changed during installation: " + str(path))
+    if before is None:
+        with path.open("xb") as out:
+            out.write(after)
+    else:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
+            tmp = Path(out.name)
+            out.write(after)
+        try:
+            tmp.chmod(path.stat().st_mode & 0o777)
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+print("Pending" if args.check else "Added", len(changes))
