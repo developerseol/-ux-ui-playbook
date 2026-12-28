@@ -12,6 +12,7 @@ parser.add_argument("--tool", choices=["codex", "claude", "both", "generic"], de
 parser.add_argument("--check", action="store_true", help="Preview without writing")
 parser.add_argument("--instructions", action="store_true", help="Connect project instruction files")
 parser.add_argument("--update-known", action="store_true", help="Replace exact stock files from known releases")
+parser.add_argument("--with-guide", action="store_true", help="Also copy the optional human learning workbook")
 args = parser.parse_args()
 src = Path(__file__).resolve().parent
 root = args.target.resolve(strict=True)
@@ -60,7 +61,10 @@ def plan(source, target):
     changes.append((target, before, after))
 
 
-for name in ["guide.html", "examples", "data", "PROMPTS.md"]:
+resources = ["examples", "data", "PROMPTS.md"]
+if args.with_guide:
+    resources.append("guide.html")
+for name in resources:
     plan(src / name, root / "docs/ux-playbook" / name)
 for tool in selected:
     plan(src / "skills", root / dirs[tool])
@@ -109,7 +113,12 @@ if args.instructions:
             print("Import existing AGENTS.md in new CLAUDE.md")
 
 for path, before, after in changes:
-    print("PLAN" if args.check else "WRITE", "ADD" if before is None else "UPDATE", path)
+    action = "ADD" if before is None else "UPDATE"
+    if before is not None and path.name in {"CLAUDE.md", "AGENTS.md", "AGENTS.override.md"}:
+        if not after.startswith(before):
+            raise RuntimeError("Existing instruction text must be preserved")
+        action = "APPEND"
+    print("PLAN" if args.check else "WRITE", action, path)
     if args.check:
         continue
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,4 +136,6 @@ for path, before, after in changes:
             os.replace(tmp, path)
         finally:
             tmp.unlink(missing_ok=True)
+if args.check:
+    print("Selected files only. Project rule conflicts and AI session loading require separate review.")
 print("Pending" if args.check else "Added", len(changes))

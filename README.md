@@ -20,10 +20,10 @@
 대상 프로젝트 폴더를 열고 파일·터미널을 사용할 수 있는 AI에게 아래 블록을 그대로 전달하세요. 빈 폴더에서도 됩니다. Git과 Python 3.9 이상이 필요합니다.
 
 ~~~text
-현재 열린 프로젝트 루트를 확인하고 UX/UI 툴킷을 이 프로젝트에만 설치해 줘. 새 프로젝트면 현재 빈 폴더를 써. 기존 작업과 지침 파일, 심볼릭 링크, 하위 폴더별 규칙을 먼저 확인해.
-프로젝트 밖의 새 임시 폴더에 git clone --depth 1 https://github.com/developerseol/-ux-ui-playbook.git ux-playbook-source 로 받아 줘. 출처와 커밋을 확인하고 README.md, install.py, instructions.md, 적용할 스킬을 검토해.
-받은 폴더에서 python3 install.py --target "대상 프로젝트 절대경로" --tool both --instructions --update-known --check 를 실제 경로로 실행해. 계획에 포함된 파일과 지침 경로를 확인해. 충돌이 없으면 --check만 빼고 실행해. AGENTS.md와 CLAUDE.md에 instructions.md의 UI 전용 블록을 프로젝트별 경로로 연결해. 기존 우선 지침이 있으면 설치기가 선택한 경로를 쓰고 원문과 기존 연결을 보존해. 별도로 중복 추가하지 마. 수정된 파일, 모호한 루트, 기존 정책 충돌은 임의로 덮지 말고 차이와 해결안을 알려 줘.
-같은 --check에서 Pending 0을 확인하고 실제 지침 블록과 참조 경로, 도구별 스킬 7개, 예시 PNG 4개, docs/ux-playbook/guide.html을 확인해. 이번 세션에서도 설치한 ux-playbook/SKILL.md와 decisions.md, principles.md를 직접 읽어 적용할 규칙과 확인하지 못한 부분을 알려 줘. 제품 코드, 전역 설정 변경과 커밋은 하지 마.
+현재 프로젝트에만 UX/UI 툴킷을 설치해 줘. 프로젝트 밖 임시 폴더에 git clone --depth 1 https://github.com/developerseol/-ux-ui-playbook.git ux-playbook-source 로 받아 출처와 커밋, README.md, install.py, instructions.md를 확인해.
+1. 대상 루트와 작업 중인 변경을 확인하고 AGENTS.md, CLAUDE.md, 우선 지침·가져온 문서·대상 폴더의 지침에서 기존 프론트엔드 규칙을 검토해. 프로젝트 고유 제약과 중복, 낡은 참조, 실제 충돌을 구분해. 단순히 다르다는 이유로 기존 규칙을 삭제하지 마.
+2. 받은 폴더에서 python3 install.py --target "대상 프로젝트 절대경로" --tool both --instructions --update-known --check 를 실제 경로로 실행해. 설치 계획과 충돌을 확인하고 문제가 없으면 --check만 빼고 적용해. 기존 지침 본문은 그대로 두고 설치기가 선택한 지침 파일에 UX/UI 전용 블록만 한 번 추가해. 기존 지침과 양립할 수 없는 부분은 임의로 고치지 말고 해당 파일과 원문, 대체안, 이유를 알려 줘. 제품 코드와 전역 설정은 건드리지 말고 커밋하지 마.
+3. 같은 옵션으로 --check를 다시 실행해 Pending 0인지 확인해. 설치 전후 차이를 비교해 기존 문구 보존과 블록 중복 여부를 확인하고 각 도구의 블록에서 SKILL.md, decisions.md, principles.md까지 실제로 열리는지 검증해. 현재 세션에서 적용할 규칙 두 가지와 미확인 사항을 알려 줘. 다른 도구나 새 세션에서의 자동 인식은 별도로 표시해.
 ~~~
 
 ### 설치와 함께 첫 작업까지 요청하려면
@@ -36,8 +36,39 @@
 ### 한 도구만 연결하거나 다른 AI에서 설치하기
 
 ~~~text
-현재 프로젝트에만 https://github.com/developerseol/-ux-ui-playbook.git 을 프로젝트 밖 임시 폴더에 복제해 검토한 뒤 설치해 줘. 지금 실행 중인 도구가 Codex면 --tool codex --instructions, Claude Code면 --tool claude --instructions를 사용해. 그 외에는 --tool generic만 사용하고 지침 문서를 수정하지 마. 받은 폴더에서 python3 install.py --target "현재 프로젝트 절대경로" 뒤에 고른 옵션과 --update-known --check를 붙여 검사해. 지침 경로와 변경 계획이 기존 정책과 호환될 때만 --check를 빼고 적용한 뒤 다시 검사해 Pending 0을 확인해. 기존 내용을 덮어쓰거나 전역 설정과 제품 코드를 변경하거나 커밋하지 마. 연결한 지침과 스킬 경로를 알려 주고 해당 ux-playbook/SKILL.md를 직접 읽어 줘. generic 경로는 docs/ux-playbook/skills/ux-playbook/SKILL.md야.
+현재 프로젝트에만 https://github.com/developerseol/-ux-ui-playbook.git 을 프로젝트 밖 임시 폴더에 복제해 설치기와 프로젝트 지침을 검토해 줘. Codex면 --tool codex --instructions, Claude Code면 --tool claude --instructions, 그 외에는 --tool generic만 써. 받은 폴더에서 python3 install.py --target "대상 프로젝트 절대경로" 뒤에 고른 옵션과 --update-known --check를 붙여 검사해. 기존 UX/UI 규칙의 중복·충돌과 낡은 참조를 검토해. 기존 본문은 보존하고 선택한 도구의 전용 블록만 한 번 추가해. generic은 지침 파일을 건드리지 마. 충돌은 원문과 대체안을 보고하고, 문제가 없으면 --check만 빼고 적용해. 같은 조건으로 재검사해 Pending 0과 설치 전후 차이를 확인해. 설치된 ux-playbook/SKILL.md와 같은 폴더의 decisions.md, principles.md를 직접 읽고 경로와 미확인 사항을 알려 줘. generic은 docs/ux-playbook/skills 아래에 있어. 제품 코드와 전역 설정은 변경하지 말고 커밋하지 마.
 ~~~
+
+### 기존 UX/UI 지침을 정리하려면
+
+설치기는 기존 지침의 의미를 판정하지 않습니다. 연결 블록 이외의 기존 문구를 수정하려면 아래 요청을 별도로 사용하세요. 도구가 읽는 파일이 서로 다르면 공통 규칙을 정의한 원본부터 확인합니다.
+
+|기존 문구의 예|권장 처리|
+|---|---|
+|공통 Button을 재사용하고 디자인 토큰을 사용한다|프로젝트 구현 제약이므로 유지|
+|접근성 검사와 특정 화면의 필수 테스트를 통과한다|검증 범위를 축소하지 않고 유지|
+|삭제된 이전 디자인 문서를 읽는다|이전 문서가 폐기됐고 후속 규칙이 동등한지 확인한 뒤 참조만 교체|
+|같은 권장 사항이 두 번 나온다|고유 조건이 없을 때만 한 곳으로 통합|
+|기존 규칙과 새 지침의 우선순위가 불분명하다|기존 규칙을 유지하고 영향과 선택지를 제시|
+
+~~~text
+설치 결과와 기존 프론트엔드 지침을 대조해 줘. 이번 작업은 프로젝트 지침 문서의 UX/UI 문장만 정리해. 설치기가 관리하는 begin~end 블록과 다른 섹션은 그대로 둬. 문서의 실제 적용 범위, 참조 경로, 현재 코드와 명세를 확인해. 완전히 중복된 일반 규칙과 폐기 근거가 확실하고 동등한 대안이 있는 오래된 참조만 최소 범위로 통합하거나 교체해. 프로젝트 고유의 기술 스택, 디자인 토큰, 컴포넌트, 접근성, 테스트 및 더 엄격한 제약은 유지해. 근거가 불충분하거나 정책 결정이 필요한 충돌은 수정하지 말고 원문과 대안을 보여 줘. 기존 작업을 보존하고 변경 전후 차이, 근거, 남은 충돌을 보고해. 제품 코드와 툴킷 원본은 수정하지 말고 커밋하지 마.
+~~~
+
+### 설치 옵션과 결과 읽기
+
+모두 이 저장소의 `install.py`가 처리하는 옵션입니다. 첫 요청문을 복사하면 AI가 실행합니다.
+
+|표기|동작|
+|---|---|
+|`--target`|파일을 받을 프로젝트 폴더를 지정합니다.|
+|`--tool both`|두 프로젝트 경로에 스킬을 복사합니다. Codex와 Claude Code 앱은 별도로 준비합니다.|
+|`--instructions`|선택한 프로젝트 지침에 연결 블록을 추가합니다. 기존 블록이 동일하면 건너뛰고 편집된 블록이면 중단합니다.|
+|`--update-known`|이미 존재하고 내용이 다른 툴킷 파일은 previous.json에 등록된 이전 원본과 일치할 때만 교체합니다. 일반 프로젝트 지침 문구의 교체 권한은 없습니다.|
+|`--check`|파일을 쓰지 않고 계획만 계산합니다. ADD는 생성, APPEND는 지침 끝에 추가, UPDATE는 확인된 구버전 자료 교체입니다.|
+|`--with-guide`|사람이 보는 학습서도 docs/ux-playbook/guide.html에 복사합니다. 기본 설치에서는 생략하며 이전 복사본은 보존합니다.|
+
+예를 들어 첫 검사에서 `Pending 5`가 나오면 생성·수정할 파일이 5개입니다. 같은 옵션에서 `--check`만 빼고 설치한 뒤 다시 붙여 검사합니다. 정상 종료와 `Pending 0`은 선택한 범위에 더 쓸 파일이 없다는 뜻입니다. 지침의 의미 충돌, 실제 세션의 자동 인식, 디자인 품질은 별도 확인합니다. 오류로 종료되면 경로와 차이를 확인하고 강제로 덮어쓰지 마세요.
 
 ### 지침 문서에 들어가는 내용
 
@@ -61,7 +92,7 @@
 
 설치가 끝나면 프로젝트에서 새 세션을 열고 Codex는 `$ux-playbook`, Claude Code는 `/ux-playbook` 뒤에 아래 요청을 붙입니다. 자동 인식이 안 되면 설치된 SKILL.md를 직접 읽도록 요청하세요. 다른 AI는 `docs/ux-playbook/skills/ux-playbook/SKILL.md`를 읽도록 지정합니다. GUI만 있는 채팅에서는 로컬 설치가 제한될 수 있습니다.
 
-학습할 때는 설치된 `docs/ux-playbook/guide.html`을 브라우저로 여세요. ‘요청문 만들기’에서 작업과 목표를 고른 다음 ‘요청법 12개’와 용어 사전으로 구체화해 보세요.
+학습서는 사람을 위한 별도 실습 자료입니다. 저장소의 [guide.html](guide.html)을 내려받아 브라우저에서 여세요. AI는 설치된 스킬과 내부 설계 문서를 사용합니다.
 
 ## 2. 최초 프로젝트 시작 가이드
 
@@ -133,8 +164,8 @@ python3 install.py --target "/path/to/project" --tool both --instructions --upda
 
 - codex 옵션은 .agents/skills, claude 옵션은 .claude/skills, both는 양쪽에 설치합니다. 새 세션에서 Codex는 $ux-playbook, Claude Code는 /ux-playbook 다음에 요청을 쓰세요.
 - generic은 docs/ux-playbook/skills에 설치합니다. 다른 도구에는 이 경로의 ux-playbook/SKILL.md를 직접 읽고 적용해 달라고 하세요. 자동 발견 여부는 도구에 따라 다릅니다.
-- 공통 자료는 docs/ux-playbook 아래에 두며 guide.html은 브라우저에서 여세요. examples/Comparison.jsx는 React와 Tailwind용입니다. 수익률 입력은 퍼센트 단위입니다.
-- 같은 내용은 건너뜁니다. --update-known은 직전 배포본(06cd390)의 원본 해시와 일치하는 자료만 교체합니다. 직접 수정했거나 더 오래된 버전은 별도 폴더에 설치해 diff로 병합하세요. 제거 시 설치 전 diff를 기준으로 지침 블록과 추가 경로만 되돌리고 후속 편집은 유지하세요.
+- 공통 자료는 docs/ux-playbook 아래에 둡니다. examples/Comparison.jsx는 React와 Tailwind용입니다. 수익률 입력은 퍼센트 단위입니다.
+- 같은 내용은 건너뜁니다. --update-known은 previous.json에 기록된 구버전 원본 해시와 일치하는 자료만 교체합니다. 직접 수정했거나 더 오래된 버전은 별도 폴더에 설치해 diff로 병합하세요. 제거 시 설치 전 diff를 기준으로 지침 블록과 추가 경로만 되돌리고 후속 편집은 유지하세요.
 - 통합 지침 외 web-ui-design, mobile-ui-design, dashboard-design, ux-writing, design-review, design-qa를 개별 호출할 수 있습니다. 이미지는 통합 지침과 함께 설치됩니다. 이미지 입력이 어려우면 assets/README.md를 읽으세요.
 
 [Codex](https://developers.openai.com/codex/skills/) · [Claude Code](https://code.claude.com/docs/en/skills)
@@ -143,6 +174,6 @@ python3 install.py --target "/path/to/project" --tool both --instructions --upda
 
 ## 7. 실제 사용자 관점에서 다시 검증하기
 
-[실전 검증 8개 주제](skills/ux-playbook/field-tests.md)에서 첫 사용, 인지 부담, 색상과 배치, 오류 복구, 대화형 AI, 참여 유도, 인터뷰, 성과 측정을 선택하세요. [요청문](PROMPTS.md)에는 반례 검토와 사용성 평가 준비 예시가 있습니다. 설치한 학습서의 ‘상황별 검증’에서는 같은 주제를 골라 요청문을 복사할 수 있습니다.
+[실전 검증 8개 주제](skills/ux-playbook/field-tests.md)에서 첫 사용, 인지 부담, 색상과 배치, 오류 복구, 대화형 AI, 참여 유도, 인터뷰, 성과 측정을 선택하세요. [요청문](PROMPTS.md)에는 반례 검토와 사용성 평가 준비 예시가 있습니다. 별도 학습서의 ‘상황별 검증’에서는 같은 주제를 골라 요청문을 복사할 수 있습니다.
 
 특정 배색이나 참여 비율을 모든 화면의 목표로 고정하지 않습니다.

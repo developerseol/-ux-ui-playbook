@@ -44,7 +44,7 @@ class ProjectInstall(unittest.TestCase):
                     self.assertTrue((core / "decisions.md").is_file())
                     self.assertTrue((core / "field-tests.md").is_file())
                     self.assertEqual(len(list((core / "assets").glob("*.png"))), 4)
-                self.assertTrue((self.project / "docs/ux-playbook/guide.html").is_file())
+                self.assertFalse((self.project / "docs/ux-playbook/guide.html").exists())
                 self.project = original
 
     def test_existing_project(self):
@@ -110,7 +110,7 @@ class ProjectInstall(unittest.TestCase):
 
     def test_local_edits_protected(self):
         self.install("codex", "--instructions")
-        target = self.project / "docs/ux-playbook/guide.html"
+        target = self.project / "docs/ux-playbook/PROMPTS.md"
         target.write_text("local")
         self.install("both", "--instructions", "--update-known", ok=False)
         self.assertFalse((self.project / ".claude").exists())
@@ -147,3 +147,41 @@ class ProjectInstall(unittest.TestCase):
         self.install("both", "--instructions", ok=False)
         self.assertIn("custom.md", target.read_text())
         self.assertFalse((self.project / "CLAUDE.md").exists())
+
+    def test_optional_guide(self):
+        target = self.project / "docs/ux-playbook/guide.html"
+        self.install("both", "--instructions")
+        flags = ("--instructions", "--with-guide")
+        self.assertIn("Pending 1", self.install("both", *flags, "--check"))
+        self.assertFalse(target.exists())
+        self.install("both", *flags)
+        self.assertEqual(target.read_bytes(), (SOURCE / "guide.html").read_bytes())
+        target.write_text("my notes")
+        self.assertIn("Pending 0", self.install("both", "--instructions", "--check"))
+        self.install("both", "--instructions", "--update-known")
+        self.install("both", *flags, "--update-known", ok=False)
+        self.assertEqual(target.read_text(), "my notes")
+
+    def test_dry_run_and_preservation_of_ui_policy(self):
+        files = [self.project / name for name in ["AGENTS.md", "CLAUDE.md"]]
+        original = "## 프로젝트\n\n## UX/UI\n공통 Button만 사용한다.\n".encode()
+        for path in files:
+            path.write_bytes(original)
+        self.install("both")
+        flags = ("--instructions", "--update-known")
+        preview = self.install("both", *flags, "--check")
+        self.assertEqual(preview.count("PLAN APPEND"), 2)
+        self.assertIn("Pending 2", preview)
+        self.assertTrue(all(p.read_bytes() == original for p in files))
+        self.install("both", *flags)
+        for path in files:
+            self.assertTrue(path.read_bytes().startswith(original))
+            self.assertEqual(path.read_text().count("<!-- ux-playbook:begin -->"), 1)
+        self.assertIn("Pending 0", self.install("both", *flags, "--check"))
+
+    def test_empty_dry_run_counts_files(self):
+        result = self.install("both", "--instructions", "--update-known", "--check")
+        n = result.count("PLAN ADD")
+        self.assertIn("Pending " + str(n), result)
+        self.assertNotIn("guide.html", result)
+        self.assertFalse(list(self.project.iterdir()))
