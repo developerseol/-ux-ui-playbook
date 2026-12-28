@@ -128,7 +128,7 @@ class ProjectInstall(unittest.TestCase):
                          readme.split("~~~text")[1].split("~~~")[0])
         for text in [prompt, readme]:
             self.assertIn("--instructions --update-known --check", text)
-            self.assertIn((SOURCE / "instructions.md").read_text().replace("{skills}", ".agents/skills"), text)
+            self.assertIn((SOURCE / "instructions.md").read_text().replace("{skills}", ".agents/skills").replace("{tool}", "Codex"), text)
 
     def test_select_one_or_generic(self):
         self.install("generic", "--instructions", ok=False)
@@ -185,3 +185,52 @@ class ProjectInstall(unittest.TestCase):
         self.assertIn("Pending " + str(n), result)
         self.assertNotIn("guide.html", result)
         self.assertFalse(list(self.project.iterdir()))
+
+    def test_tool_order_and_scoped_instructions(self):
+        root = self.project
+        for order in (["both"], ["claude", "codex"], ["codex", "claude"]):
+            self.project = root / "-".join(order)
+            self.project.mkdir()
+            for mode in order:
+                self.install(mode, "--instructions")
+            for name, label, directory in [("AGENTS.md", "Codex", ".agents"),
+                                           ("CLAUDE.md", "Claude Code", ".claude")]:
+                text = (self.project / name).read_text()
+                self.assertIn(label + " 전용", text)
+                self.assertIn(directory + "/skills/ux-playbook", text)
+                self.assertNotIn("@AGENTS.md", text)
+                self.assertEqual(text, (root / "both" / name).read_text())
+            self.assertIn("Pending 0", self.install("both", "--instructions", "--check"))
+
+    def test_size_warning_even_if_no_files_pending(self):
+        (self.project / "AGENTS.md").write_text("한" * 11000, encoding="utf-8")
+        (self.project / "CLAUDE.md").write_text("rule\n" * 200)
+        self.install("both", "--instructions")
+        output = self.install("both", "--instructions", "--check")
+        self.assertEqual(output.count("WARNING:"), 2)
+        self.assertIn("Pending 0", output)
+        self.assertIn("lines 202-", output)
+
+    def test_migration_preserves_outside_bytes(self):
+        # Exact published block, including an arbitrary project prefix and suffix.
+        old = """<!-- ux-playbook:begin -->
+## UX/UI Playbook
+
+- 웹·모바일 UI 설계, 구현, 리팩토링, 리뷰 요청에만 적용한다. 프로젝트 루트 기준 `.agents/skills/ux-playbook/SKILL.md`를 먼저 읽고 같은 폴더의 `decisions.md`와 `principles.md`에서 해당 규칙을 선택한다.
+- 기존 명세·토큰·컴포넌트·API 계약을 보존한다. 프로젝트 지침과 충돌하면 해당 지침을 우선하고 차이를 알린다. 진단·설계·리뷰만 요청받으면 코드를 변경하지 않는다.
+- 구현 후 핵심 과업의 성공·빈 상태·실패와 복구, 키보드와 화면 폭을 확인한다. 실제 검증 결과와 미확인 항목을 구분해 보고한다.
+<!-- ux-playbook:end -->"""
+        path = self.project / "AGENTS.md"
+        before = b"# Custom\r\n" + old.replace("\n", "\r\n").encode() + b"\r\n# Local"
+        path.write_bytes(before)
+        self.install("codex", "--instructions", ok=False)
+        flags = ("--instructions", "--update-known")
+        self.assertIn("PLAN MIGRATE", self.install("codex", *flags, "--check"))
+        self.assertEqual(path.read_bytes(), before)
+        self.install("codex", *flags)
+        self.assertTrue(path.read_bytes().startswith(b"# Custom\r\n<!--"))
+        self.assertTrue(path.read_bytes().endswith(b"-->\r\n# Local"))
+        self.assertIn("Pending 0", self.install("codex", *flags, "--check"))
+        path.write_bytes(before.replace(b"SKILL.md", b"MY-SKILL.md"))
+        self.install("codex", *flags, ok=False)
+        self.assertIn(b"MY-SKILL.md", path.read_bytes())

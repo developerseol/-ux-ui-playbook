@@ -1,5 +1,16 @@
 import { useState } from "react";
 
+// 입력은 % 단위다. 동률과 표시 자릿수보다 작은 차이를 구별한다.
+export function formatDifference(strategy, benchmark) {
+  if (!Number.isFinite(strategy) || !Number.isFinite(benchmark)) return "비교 자료 부족";
+  const delta = strategy - benchmark;
+  if (!Number.isFinite(delta)) return "비교 범위 초과";
+  if (delta === 0) return "0.0%p (동률)";
+  const magnitude = Math.abs(delta).toFixed(1);
+  if (magnitude === "0.0") return "0.1%p 미만 " + (delta > 0 ? "높음" : "낮음");
+  return (delta > 0 ? "+" : "-") + magnitude + "%p";
+}
+
 // React + Tailwind CSS · 비교 기준을 숨길 때 차이도 함께 숨긴다.
 export function Comparison({ strategy, benchmark }) {
   const [visible, setVisible] = useState(true);
@@ -11,7 +22,7 @@ export function Comparison({ strategy, benchmark }) {
     <p role="status" className="mt-3 tabular-nums">
       전략 {Number.isFinite(strategy) ? strategy + "%" : "자료 없음"}
       {visible && (valid ? " · 지수 " + benchmark + "% · 차이 " +
-        (strategy - benchmark).toFixed(1) + "%p" : " · 비교 자료 부족")}
+        formatDifference(strategy, benchmark) : " · 비교 자료 부족")}
     </p>
   </section>;
 }

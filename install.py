@@ -73,6 +73,21 @@ start = "<!-- ux-playbook:begin -->"
 end = "<!-- ux-playbook:end -->"
 
 
+migrations = set()
+
+
+def describe(path, tool, data):
+    text = data.decode("utf-8")
+    pos = text.index(start)
+    first = text.count("\n", 0, pos) + 1
+    last = text.count("\n", 0, text.index(end, pos)) + 1
+    print(f"BLOCK {path} lines {first}-{last}, {len(data)} bytes, {dirs[tool]}/ux-playbook")
+    if tool == "codex" and len(data) >= 32768:
+        print("WARNING: file alone reaches Codex default combined 32 KiB budget. Check session loading.")
+    if tool == "claude" and len(text.splitlines()) >= 200:
+        print("WARNING: Claude Code recommends under 200 lines. This is not a hard limit.")
+
+
 def connect(path, tool, prefix=""):
     before = inspect(path)
     try:
@@ -81,16 +96,31 @@ def connect(path, tool, prefix=""):
         conflict(path)
     if "\0" in body:
         conflict(path)
-    block = (src / "instructions.md").read_text(encoding="utf-8").strip().replace("{skills}", dirs[tool])
-    normal = body.replace("\r\n", "\n")
-    if "ux-playbook:begin" in normal or "ux-playbook:end" in normal:
-        if normal.count(start) != 1 or normal.count(end) != 1 or "\n" + block + "\n" not in "\n" + normal + "\n":
-            conflict(path)
-        return
+    label = "Codex" if tool == "codex" else "Claude Code"
+    template = (src / "instructions.md").read_text(encoding="utf-8").strip()
+    block = template.replace("{skills}", dirs[tool]).replace("{tool}", label)
     newline = "\r\n" if "\r\n" in body else "\n"
-    spacing = "" if not body else ("\n" if body.endswith("\n") else "\n\n")
-    tail = (spacing + prefix + block + "\n").replace("\n", newline).encode("utf-8")
-    changes.append((path, before, (before or b"") + tail))
+    if "ux-playbook:begin" in body or "ux-playbook:end" in body:
+        if body.count(start) != 1 or body.count(end) != 1 or body.index(end) < body.index(start):
+            conflict(path)
+        i, j = body.index(start), body.index(end) + len(end)
+        if (i and body[i-1] != "\n") or (body[j:] and not body[j:].startswith(("\n", "\r\n"))):
+            conflict(path)
+        current = body[i:j].replace("\r\n", "\n")
+        if current == block:
+            describe(path, tool, before)
+            return
+        known = previous.get("instructions.md#" + tool, [])
+        if hashlib.sha256(current.encode("utf-8")).hexdigest() not in known:
+            parser.error(f"{path}: compare marked block with instructions.md. Only stock blocks can use --update-known.")
+        after = (body[:i] + block.replace("\n", newline) + body[j:]).encode("utf-8")
+        migrations.add(path)
+    else:
+        spacing = "" if not body else ("\n" if body.endswith("\n") else "\n\n")
+        tail = (spacing + prefix + block + "\n").replace("\n", newline).encode("utf-8")
+        after = (before or b"") + tail
+    describe(path, tool, after)
+    changes.append((path, before, after))
 
 
 if args.instructions:
@@ -105,7 +135,14 @@ if args.instructions:
         path = alt if inspect(primary) is None and inspect(alt) is not None else primary
         # Preserve the existing AGENTS fallback when introducing a new CLAUDE.md.
         prefix = ""
-        if inspect(path) is None and (inspect(agents) or b"").strip():
+        existing = (inspect(agents) or b"").strip() if inspect(path) is None else b""
+        # A generated Codex-only file has no user rules to import.
+        if existing.startswith(start.encode()) and existing.count(start.encode()) == 1 and existing.endswith(end.encode()):
+            generated = (src / "instructions.md").read_text(encoding="utf-8").strip()
+            generated = generated.replace("{skills}", dirs["codex"]).replace("{tool}", "Codex")
+            if existing.replace(b"\r\n", b"\n") == generated.encode():
+                existing = b""
+        if existing:
             prefix = "@AGENTS.md\n\n"
         connect(path, "claude", prefix)
         print("Claude", path)
@@ -114,7 +151,9 @@ if args.instructions:
 
 for path, before, after in changes:
     action = "ADD" if before is None else "UPDATE"
-    if before is not None and path.name in {"CLAUDE.md", "AGENTS.md", "AGENTS.override.md"}:
+    if path in migrations:
+        action = "MIGRATE"
+    elif before is not None and path.name in {"CLAUDE.md", "AGENTS.md", "AGENTS.override.md"}:
         if not after.startswith(before):
             raise RuntimeError("Existing instruction text must be preserved")
         action = "APPEND"

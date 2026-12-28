@@ -1,19 +1,24 @@
 {
   "PROMPTS.md": [
     "5ac0b0f8f2822a65e9901d698c3d88a2aed0e16618e814eff94b83a1b31bc0fd",
-    "6496a4412eeaae7f6859ee203f1cd84aa0e5f456d6ae26d3af5bacc3dc345713"
+    "6496a4412eeaae7f6859ee203f1cd84aa0e5f456d6ae26d3af5bacc3dc345713",
+    "c083e9e0183dd079ac87f602143fbb75f26ae31882e2de48fddf065a668630f1"
   ],
   "guide.html": [
-    "bbda6a9c14ad28fc9ecba52867ae3ff1f9ae499685f8f579ad5a644d1c4a2e5a"
+    "bbda6a9c14ad28fc9ecba52867ae3ff1f9ae499685f8f579ad5a644d1c4a2e5a",
+    "a560b01f1a1c17c8aabff5a19a13e4d0cb7c4a24eac471a546363f12920b6936"
   ],
   "skills/design-review/SKILL.md": [
-    "93cae2b1fb941a5447ff2bf4a1e689c7e7ccaa9bd87c46ea93c2a6308171803b"
+    "93cae2b1fb941a5447ff2bf4a1e689c7e7ccaa9bd87c46ea93c2a6308171803b",
+    "5dec3f0781b42d1d962d7b3aad203a7571e8d38d2af1f413d9159c75090a5d2a"
   ],
   "skills/ux-playbook/decisions.md": [
-    "523b4e846670fc6a59e5af0b44256f3177ac011bcae17b056ec7e6fb9cdb61fe"
+    "523b4e846670fc6a59e5af0b44256f3177ac011bcae17b056ec7e6fb9cdb61fe",
+    "88d34fa45953c680f7985c90173548736498b0539cd5d4327118e8fef1798a40"
   ],
   "skills/ux-playbook/SKILL.md": [
-    "d60ac1284fac701a01cba03d70059bddaf2fa401b538008b314379b2663fdf1a"
+    "d60ac1284fac701a01cba03d70059bddaf2fa401b538008b314379b2663fdf1a",
+    "6d9a621b6a299010bb982a09d0ba5c155460cc342a598af974d80ed99f08a202"
   ],
   "skills/ux-playbook/field-tests.md": [
     "48967a0167a72a2a2eb90699c64b3b0269a0a07242cfd2985de6b845b520f932"
@@ -22,6 +27,34 @@
     "fce83ae024fcf0591a8cd9d815e90acc7ee535c953897fb6ff3331fa7348d6a3"
   ],
   "skills/ux-writing/SKILL.md": [
-    "18a0d73e09290d001fcd833aa412a170f07b6452d9f3778aebc1acee18e8d19c"
+    "18a0d73e09290d001fcd833aa412a170f07b6452d9f3778aebc1acee18e8d19c",
+    "938a56e5a400b4ee7893a63f6aed277388b9702261208edd099330e2068e8a26"
+  ],
+  "examples/Comparison.jsx": [
+    "a5e731dffa510c5b70567900f2a758b05284a065621cd49e024fba2f4343c592"
+  ],
+  "skills/mobile-ui-design/SKILL.md": [
+    "ce5341c5ea9afbbb516f835d65ada97224ebd4b09b1f50f284643bf9507b9671"
+  ],
+  "skills/web-ui-design/SKILL.md": [
+    "354f2e90172be1155ef855d059e8ed446841493413dbf84138aa490df008494a"
+  ],
+  "skills/ux-playbook/principles.md": [
+    "36f619e06185c24c201ddfa9723a88e3ec890f173488498186836640df8b767a"
+  ],
+  "skills/design-qa/SKILL.md": [
+    "a940a46d42486e07679f3a2521f044919e7b5394312163f50ca88f5db4202303"
+  ],
+  "skills/dashboard-design/SKILL.md": [
+    "b7a754d7bbc112861777d2efb38567c3d31f5b184ac3db93e6cb2edbe72fc819"
+  ],
+  "skills/ux-playbook/assets/README.md": [
+    "96bcc7a9bfb27dc72d1148bf618626b9bf2c750910c39067b21bfc887806857a"
+  ],
+  "instructions.md#codex": [
+    "c007ee7014b04dc7a5af5173ba2ec139947a9331d5e50833c8365f92ef3ae696"
+  ],
+  "instructions.md#claude": [
+    "dee1f8941a739b91227eccb0b57d5df5f95ec9a39cd525caa39e27a44f987385"
   ]
 }
