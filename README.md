@@ -191,3 +191,13 @@ python3 install.py --target "/path/to/project" --tool both --instructions --upda
 
 - 학습서의 키보드 이동과 로딩 초점은 Python Playwright와 Chromium 환경에서 `python3 tests/check_demo.py`로 확인합니다. 설치된 브라우저 경로는 CHROMIUM_PATH로 지정할 수 있습니다.
 - 비교 예제의 수치 표시 규칙은 Node.js에서 `node tests/check_comparison.mjs`로 시험합니다. 포맷 함수만 확인하며 실제 앱의 렌더링은 별도로 점검합니다.
+
+## 화면 개선 결과 확인하기
+
+[기기별 검증표](skills/ux-playbook/screen-checks.md)로 기능 UX와 시각 UI를 각각 확인합니다. [전후 비교 도구 사용법](examples/compare.md)을 참고하면 환경·폭·데이터·판정·화면별로 걸러보고 전후 캡처를 나란히 또는 겹쳐 볼 수 있습니다. 캡처와 보고서에는 프로젝트 데이터가 포함되므로 공개 저장소에 올리지 마세요.
+
+~~~text
+현재 변경된 화면을 설치된 design-qa와 ux-playbook/screen-checks.md에 따라 검증해 줘. 같은 조건의 전후 캡처를 준비하되 실제 내용이 있는 경우와 실패하기 쉬운 조건을 포함해. 기능 UX와 시각 UI를 나눠 근거와 미검증 사항을 기록해. docs/ux-playbook/examples/compare.md를 읽고 compare.py로 프로젝트 밖에 compare-ux.html을 만들어 줘. 촬영하지 못한 환경은 미실행으로 남기고 보고서와 캡처를 커밋하지 마.
+~~~
+
+툴킷 자체의 비교 화면은 Python Playwright와 Chromium을 준비한 뒤 `python3 tests/check_visual.py`로 확인할 수 있습니다. 비교 파일을 생성하거나 열 때는 이 테스트 도구가 필요 없습니다.
