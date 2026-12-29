@@ -3,7 +3,8 @@
     "5ac0b0f8f2822a65e9901d698c3d88a2aed0e16618e814eff94b83a1b31bc0fd",
     "6496a4412eeaae7f6859ee203f1cd84aa0e5f456d6ae26d3af5bacc3dc345713",
     "c083e9e0183dd079ac87f602143fbb75f26ae31882e2de48fddf065a668630f1",
-    "91e0e001504d5d9d52d00badc38f1f8fe1920f2c443b651216d49dca687699ab"
+    "91e0e001504d5d9d52d00badc38f1f8fe1920f2c443b651216d49dca687699ab",
+    "b15b0dcd1a5e6c209492815ca17d187d2cbc44259dd3c9921629b6e3fadbb390"
   ],
   "guide.html": [
     "bbda6a9c14ad28fc9ecba52867ae3ff1f9ae499685f8f579ad5a644d1c4a2e5a",
@@ -12,7 +13,8 @@
   "skills/design-review/SKILL.md": [
     "93cae2b1fb941a5447ff2bf4a1e689c7e7ccaa9bd87c46ea93c2a6308171803b",
     "5dec3f0781b42d1d962d7b3aad203a7571e8d38d2af1f413d9159c75090a5d2a",
-    "ac767e5f6f77f81ea3f718cf1d6a4adcf28959af2c7b4a774fcadd3c0e25c5dd"
+    "ac767e5f6f77f81ea3f718cf1d6a4adcf28959af2c7b4a774fcadd3c0e25c5dd",
+    "7ad27535781a4514cd48b230fcd7b607cb85af6e398f9bdafa0e2618e293ce7a"
   ],
   "skills/ux-playbook/decisions.md": [
     "523b4e846670fc6a59e5af0b44256f3177ac011bcae17b056ec7e6fb9cdb61fe",
@@ -21,7 +23,8 @@
   "skills/ux-playbook/SKILL.md": [
     "d60ac1284fac701a01cba03d70059bddaf2fa401b538008b314379b2663fdf1a",
     "6d9a621b6a299010bb982a09d0ba5c155460cc342a598af974d80ed99f08a202",
-    "35205c62a334523528e1907f7c758d7213133196cc1998043df918f3f41a31d1"
+    "35205c62a334523528e1907f7c758d7213133196cc1998043df918f3f41a31d1",
+    "b048e14cb4d407b564dd3a10195d85bff6d5ab0868c86c006f117cc5c8da88bc"
   ],
   "skills/ux-playbook/field-tests.md": [
     "48967a0167a72a2a2eb90699c64b3b0269a0a07242cfd2985de6b845b520f932"
@@ -47,7 +50,8 @@
   ],
   "skills/design-qa/SKILL.md": [
     "a940a46d42486e07679f3a2521f044919e7b5394312163f50ca88f5db4202303",
-    "f22b70ec0453518644fb238d098192a855c9ba16c4d18bdfb6b8302b38b3c3d8"
+    "f22b70ec0453518644fb238d098192a855c9ba16c4d18bdfb6b8302b38b3c3d8",
+    "dc5b37abbcea7afe3ff9043303b26c3d2b271d3765eebc02584fe55dcb39c2b3"
   ],
   "skills/dashboard-design/SKILL.md": [
     "b7a754d7bbc112861777d2efb38567c3d31f5b184ac3db93e6cb2edbe72fc819"
@@ -60,5 +64,14 @@
   ],
   "instructions.md#claude": [
     "dee1f8941a739b91227eccb0b57d5df5f95ec9a39cd525caa39e27a44f987385"
+  ],
+  "examples/compare.md": [
+    "e235f3727de41b88ba39b1e60a7271f3280d6102e54d1f8f0184f73d87ee57f7"
+  ],
+  "examples/compare.py": [
+    "935015516ce8bdcd891cc97b00e99cbdd6699f28728e1afacd9a9a046d539c01"
+  ],
+  "skills/ux-playbook/screen-checks.md": [
+    "f604cf5ec625873bacac202efe683018f52ed885d0a16e4f10dc1449b6b519ff"
   ]
 }

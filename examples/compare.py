@@ -25,7 +25,7 @@ def build(source):
     rows = json.loads(source.read_text(encoding="utf-8"))
     if not isinstance(rows, list) or not rows:
         raise ValueError("한 개 이상의 비교 사례를 배열로 넣어 주세요.")
-    keys = "title device size state status problem change term evidence base head capture"
+    keys = "title device size state status problem change term evidence base head"
     cache, images = {}, []
     for i, row in enumerate(rows, 1):
         if not isinstance(row, dict):
@@ -35,11 +35,15 @@ def build(source):
                 raise ValueError(f"{i}번 사례의 {key} 항목을 확인하세요.")
         if row["status"] not in ("통과", "부분 해결", "실패", "미실행"):
             raise ValueError(f"{i}번 판정은 통과, 부분 해결, 실패, 미실행 중 하나입니다.")
-        if row["capture"] != row["head"]:
-            row["status"] = "미실행"
-            row["evidence"] = "최종 버전 재촬영 필요 · 이전 기록 — " + row["evidence"]
-        if row["status"] == "미실행" and not any(row.get(k) for k in ("before", "after")):
+        for key in ("tested", "capture", "before", "after"):
+            value = row.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"{i}번 사례의 {key}는 문자열이어야 합니다.")
+            row[key] = (value or "").strip() or None
+        if row["before"] is None and row["after"] is None:
             continue
+        if not row["capture"]:
+            raise ValueError(f"{i}번 사례의 capture 버전을 확인하세요.")
         for key in ("before", "after"):
             name = row.get(key)
             if not isinstance(name, str) or not name:
@@ -79,7 +83,7 @@ input{width:100%;accent-color:#164cbc;min-height:40px}strong{display:block;font-
 <div class="filters" id="filters"></div>
 <article id="card"><header><h2 id="title" aria-live="polite"></h2><span id="badge"></span></header>
 <p class="meta"><small id="meta"></small></p>
-<nav aria-label="비교 방식" id="modes"><button id="side">나란히</button><button id="over">겹쳐 보기</button><button id="single">한 장씩</button></nav>
+<p id="proof" role="status"></p><nav aria-label="비교 방식" id="modes"><button id="side">나란히</button><button id="over">겹쳐 보기</button><button id="single">한 장씩</button></nav>
 <div id="pictures"></div><label id="slider" hidden>왼쪽은 변경 전, 오른쪽은 변경 후<input id="range" type="range" value="50" aria-label="변경 전 영역 비율"></label>
 <p id="warning" role="status"></p><div class="notes" id="notes"></div></article>
 <div class="bar"><button id="prev">← 이전</button><span id="position" role="status"></span><button id="next">다음 →</button></div>
@@ -90,12 +94,41 @@ const $=id=>document.getElementById(id);
 const el=(tag,txt)=>{let n=document.createElement(tag);n.textContent=txt;return n};
 let subset=rows,index=0,mode='side',version=0;
 const filters=[];
-for(const [k,label] of Object.entries({device:'환경',size:'창 크기',state:'데이터',status:'판정',title:'화면'})){
+for(const [k,label] of Object.entries({device:'환경',size:'창 크기',state:'데이터',status:'원래 판정',title:'화면'})){
  const box=el('label',label),s=el('select','');box.append(s);$('filters').append(box);
  s.add(new Option('전체',''));for(const v of new Set(rows.map(r=>r[k])))s.add(new Option(v,v));
  filters.push([k,s]);s.onchange=()=>{subset=rows.filter(r=>filters.every(([key,node])=>!node.value||r[key]===node.value));index=0;render()};
 }
-$('summary').textContent='전체 '+rows.length+'건 · 통과 '+rows.filter(r=>r.status==='통과').length+'건';
+const current=r=>r.tested===r.head;
+const states=new Array(images.length);
+function proof(r){
+ if(r.before==null)return '캡처 없음';
+ const pair=[states[r.before],states[r.after]];
+ if(pair.includes(false))return '캡처 확인 불가';
+ if(pair.includes(undefined))return '캡처 확인 중';
+ return r.capture===r.head?'캡처 일치':'캡처 버전 불일치';
+}
+function summary(){
+ const count=fn=>rows.filter(fn).length;
+ const missing=count(r=>['캡처 없음','캡처 확인 불가'].includes(proof(r)));
+ const pending=count(r=>proof(r)==='캡처 확인 중');
+ $('summary').textContent='전체 '+rows.length+'건 · 최종 버전 시험 통과 '+count(r=>current(r)&&r.status==='통과')+
+ '건 · 판정 버전 확인 필요 '+count(r=>!current(r)&&r.status!=='미실행')+
+ '건 · 캡처 누락·손상 '+missing+'건 · 촬영 버전 불일치 '+count(r=>r.before!=null&&r.capture!==r.head)+'건'+(pending?' · 확인 중 '+pending+'건':'');
+ if(subset[index])$('proof').textContent=proof(subset[index]);
+}
+// 검사 중 동시에 해석하는 이미지 수를 제한한다.
+let cursor=0;
+async function inspectImages(){
+ while(cursor<images.length){
+  const i=cursor++,image=new Image();image.src=images[i];
+  try{await image.decode();states[i]=true}catch{states[i]=false}
+  image.removeAttribute('src');summary();
+ }
+}
+function pressed(actual){
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',b.id===actual);
+}
 function split(){
  const x=$('range').value;$('top').style.clipPath='inset(0 '+(100-x)+'% 0 0)';$('line').style.left=x+'%';
 }
@@ -105,15 +138,17 @@ function render(){
  $('card').hidden=!r;$('prev').disabled=index===0;$('next').disabled=index>=subset.length-1;
  $('position').textContent=r?(index+1)+' / '+subset.length:'조건에 맞는 화면이 없어요';
  if(!r)return;
- $('title').textContent=r.title;$('badge').textContent=r.status;$('badge').className=r.status==='통과'?'good':'';
- $('meta').textContent=[r.device,r.size,r.state,r.base+' → '+r.head,'촬영 '+r.capture].join(' · ');
+ $('title').textContent=r.title;$('badge').textContent=r.status;$('badge').className=current(r)&&r.status==='통과'?'good':'';
+ $('proof').textContent=proof(r);
+ const verdict=r.status==='미실행'?'미실행':current(r)?'최종 버전 판정':'판정 버전 확인 필요';
+ $('meta').textContent=[r.device,r.size,r.state,r.base+' → '+r.head,verdict,'시험 '+(r.tested||'미기재'),'촬영 '+(r.before==null?'없음':r.capture)+(r.before!=null&&r.capture!==r.head?' (버전 불일치)':'')].join(' · ');
  $('notes').replaceChildren();
  for(const [k,label] of Object.entries({problem:'어디가 불편했나요?',change:'어떻게 바꿨나요?',term:'알아둘 용어',evidence:'검증 근거',code:'관련 파일'})){
   if(!r[k])continue;let p=el('p','');p.append(el('strong',label),document.createTextNode(r[k]));$('notes').append(p);
  }
  const area=$('pictures');area.replaceChildren();area.className='';$('slider').hidden=true;$('warning').textContent='';
  $('modes').hidden=r.before==null;if($('modes').hidden)return;
- for(const b of $('modes').children)b.setAttribute('aria-pressed',b.id===mode);
+ pressed(mode==='single'?'single':'side');
  const imgs=['before','after'].map((key,i)=>{
   let f=el('figure',''),img=new Image();img.alt=r.title+(i?' 변경 후':' 변경 전');
   img.src=images[r[key]];f.append(el('figcaption',i?'변경 후':'변경 전'),img);area.append(f);return img;
@@ -125,13 +160,13 @@ function render(){
   if(a.naturalWidth!==b.naturalWidth||a.naturalHeight!==b.naturalHeight){
    $('warning').textContent='이미지 크기가 달라 나란히 표시합니다.';return;
   }
-  area.className='over';let f=el('figure',''),line=el('div','');line.id='line';a.id='top';f.append(b,a,line);area.replaceChildren(f);
+  pressed('over');area.className='over';let f=el('figure',''),line=el('div','');line.id='line';a.id='top';f.append(b,a,line);area.replaceChildren(f);
   $('slider').hidden=false;split();
  }).catch(()=>{if(ticket===version)$('warning').textContent='이미지를 읽지 못했습니다. 캡처를 확인하세요.'});
 }
 for(const b of $('modes').children)b.onclick=()=>{mode=b.id;render()};
 for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{index+=d;render();$('card').scrollIntoView()};
-render();
+render();summary();inspectImages();inspectImages();
 </script></html>"""
 
 
