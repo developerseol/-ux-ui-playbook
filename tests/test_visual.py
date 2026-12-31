@@ -27,6 +27,17 @@ class Comparison(unittest.TestCase):
                                  self.output], capture_output=True)
         self.assertEqual(result.returncode == 0, ok, result.stderr)
 
+    def test_only_report_fields_embedded(self):
+        self.row.update(notes={"internal": "private-marker"}, code="view.tsx 10")
+        self.generate()
+        page = self.output.read_text(encoding="utf-8")
+        self.assertNotIn("private-marker", page)
+        self.assertIn("view.tsx 10", page)
+        self.output.unlink()
+        self.row.update(before=None, after=None, capture=None)
+        self.generate()
+        self.assertNotIn("private-marker", self.output.read_text(encoding="utf-8"))
+
     def test_stale_and_html(self):
         self.row.update(title="</script><script>alert(1)", capture="older", status="통과")
         self.generate()

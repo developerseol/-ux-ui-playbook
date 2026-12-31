@@ -1,5 +1,6 @@
 """Run with python3 -m unittest discover -s tests."""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,12 +16,26 @@ class ProjectInstall(unittest.TestCase):
         self.project = Path(tmp.name) / "새 프로젝트"
         self.project.mkdir()
 
-    def install(self, mode, *flags, ok=True):
+    def install(self, mode, *flags, ok=True, source=SOURCE):
         result = subprocess.run(
-            [sys.executable, str(SOURCE / "install.py"), "--target", str(self.project),
+            [sys.executable, str(source / "install.py"), "--target", str(self.project),
              "--tool", mode, *flags], capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, ok, result.stderr)
         return result.stdout
+
+    def test_only_distributed_files_are_planned(self):
+        copy = self.project.parent / "source"
+        shutil.copytree(SOURCE, copy, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        self.install("both", source=copy)
+        for name in ("examples/local.txt", "data/extra.json", "skills/ux-playbook/assets/.notes"):
+            (copy / name).write_text("private", encoding="utf-8")
+        self.assertIn("Pending 0", self.install("both", "--check", source=copy))
+        self.install("both", source=copy)
+        for name in ("local.txt", "extra.json", ".notes"):
+            self.assertFalse(list(self.project.rglob(name)))
+        (copy / "examples/compare.py").unlink()
+        self.install("generic", ok=False, source=copy)
+        self.assertFalse((self.project / "docs/ux-playbook/skills").exists())
 
     def test_modes(self):
         for mode, roots in [

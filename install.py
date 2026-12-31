@@ -42,14 +42,14 @@ def inspect(path):
 
 
 def plan(source, target):
-    if source.is_symlink() or not source.exists():
+    # Check every component even for a listed path under a linked directory.
+    current = src
+    for part in source.relative_to(src).parts:
+        current /= part
+        if current.is_symlink():
+            conflict(current)
+    if not source.is_file():
         conflict(source)
-    if source.is_dir():
-        if target.is_symlink() or (target.exists() and not target.is_dir()):
-            conflict(target)
-        for child in sorted(source.iterdir()):
-            plan(child, target / child.name)
-        return
     before = inspect(target)
     after = source.read_bytes()
     if before == after:
@@ -61,13 +61,24 @@ def plan(source, target):
     changes.append((target, before, after))
 
 
-resources = ["examples", "data", "PROMPTS.md"]
+# Explicit distribution list. Never discover project files by walking the source.
+resources = ["PROMPTS.md", "data/terms.json", "examples/Comparison.jsx",
+             "examples/compare.md", "examples/compare.py"]
+skills = [
+    "dashboard-design/SKILL.md", "design-qa/SKILL.md", "design-review/SKILL.md",
+    "mobile-ui-design/SKILL.md", "web-ui-design/SKILL.md", "ux-writing/SKILL.md",
+    "ux-playbook/SKILL.md", "ux-playbook/decisions.md", "ux-playbook/field-tests.md",
+    "ux-playbook/principles.md", "ux-playbook/references.md", "ux-playbook/screen-checks.md",
+    "ux-playbook/assets/README.md", "ux-playbook/assets/chart.png",
+    "ux-playbook/assets/error.png", "ux-playbook/assets/mobile.png", "ux-playbook/assets/web.png",
+]
 if args.with_guide:
     resources.append("guide.html")
 for name in resources:
     plan(src / name, root / "docs/ux-playbook" / name)
 for tool in selected:
-    plan(src / "skills", root / dirs[tool])
+    for name in skills:
+        plan(src / "skills" / name, root / dirs[tool] / name)
 
 start = "<!-- ux-playbook:begin -->"
 end = "<!-- ux-playbook:end -->"

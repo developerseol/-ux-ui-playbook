@@ -26,10 +26,15 @@ def build(source):
     if not isinstance(rows, list) or not rows:
         raise ValueError("한 개 이상의 비교 사례를 배열로 넣어 주세요.")
     keys = "title device size state status problem change term evidence base head"
+    allowed = set(keys.split()) | {"tested", "capture", "before", "after", "code"}
     cache, images = {}, []
     for i, row in enumerate(rows, 1):
         if not isinstance(row, dict):
             raise ValueError(f"{i}번 사례 형식을 확인하세요.")
+        row = {key: value for key, value in row.items() if key in allowed}
+        rows[i - 1] = row
+        if row.get("code") is not None and not isinstance(row["code"], str):
+            raise ValueError(f"{i}번 사례의 code는 파일 위치를 적은 문자열이어야 합니다.")
         for key in keys.split():
             if not isinstance(row.get(key), str) or not row[key].strip():
                 raise ValueError(f"{i}번 사례의 {key} 항목을 확인하세요.")
